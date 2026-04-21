@@ -1,0 +1,67 @@
+{
+  "rules": {
+    // ── PUBLIC READ: store config, deals ──────────────────────────
+    "settings": {
+      "page_config": {
+        ".read":  true,
+        ".write": "auth != null"
+      }
+    },
+    "deals": {
+      ".read":  true,
+      ".write": "auth != null"
+    },
+    "stores": {
+      ".read":  true,
+      ".write": "auth != null"
+    },
+
+    // ── ORDERS: public write (customers submit), admin read ────────
+    "orders": {
+      ".read":  "auth != null",
+      ".write": true
+    },
+
+    // ── ADMIN ACCOUNTS: private ────────────────────────────────────
+    "admins": {
+      ".read":  "auth != null",
+      ".write": "auth != null"
+    },
+
+    // ── PER-USER NAMESPACES ────────────────────────────────────────
+    "users": {
+      "$uid": {
+        "settings": {
+          ".read":  true,
+          ".write": "auth != null && auth.uid === $uid"
+        },
+        "deals": {
+          ".read":  true,
+          ".write": "auth != null && auth.uid === $uid"
+        },
+        "orders": {
+          ".read":  "auth != null && auth.uid === $uid",
+          ".write": true
+        }
+      }
+    },
+
+    // ── SUBMITTED DEALS (public submission form) ───────────────────
+    "submissions": {
+      ".read":  "auth != null",
+      ".write": true
+    },
+
+    // ── SUBSCRIBERS / LEADS ────────────────────────────────────────
+    "subscribers": {
+      ".read":  "auth != null",
+      ".write": true
+    },
+
+    // ── EVERYTHING ELSE: blocked by default ───────────────────────
+    "$other": {
+      ".read":  false,
+      ".write": false
+    }
+  }
+}

@@ -1,0 +1,37 @@
+# ── QuickCart — Netlify Config ──────────────────────────
+# Drop this netlify.toml in the root of your project.
+# Set publish dir to "public" in Netlify dashboard too.
+
+[build]
+  publish = "public"
+
+# ── Protect /admin/ routes ───────────────────────────────
+# These redirect to the admin SPA; auth.js guards access
+[[redirects]]
+  from   = "/admin"
+  to     = "/admin/index.html"
+  status = 200
+
+[[redirects]]
+  from   = "/admin/*"
+  to     = "/admin/index.html"
+  status = 200
+
+# ── Cache: JS/CSS assets long, HTML never ────────────────
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/*.html"
+  [headers.values]
+    Cache-Control = "no-cache, no-store, must-revalidate"
+
+# ── Admin: no indexing, no framing ───────────────────────
+[[headers]]
+  for = "/admin/*"
+  [headers.values]
+    X-Robots-Tag        = "noindex, nofollow"
+    X-Frame-Options     = "SAMEORIGIN"
+    Cache-Control       = "no-store"

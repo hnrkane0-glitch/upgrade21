@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QuickCart — Admin Dashboard</title>
+  <script src="/assets/js/firebase.js"></script>
+  <script src="/assets/js/auth.js"></script>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0;}
+    body{font-family:'DM Sans',sans-serif;background:#0a0a0a;color:#fff;min-height:100vh;}
+    .topbar{background:#111;border-bottom:1px solid #1e1e1e;height:52px;display:flex;align-items:center;padding:0 20px;gap:12px;}
+    .logo{font-family:'Syne',sans-serif;font-size:16px;font-weight:800;}
+    .logo span{color:#ff4d00;}
+    .user-pill{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:12px;color:#555;}
+    .logout-btn{background:none;border:1px solid #2a2a2a;color:#555;padding:4px 12px;font-size:11px;cursor:pointer;transition:.15s;}
+    .logout-btn:hover{color:#fff;border-color:#555;}
+    .main{max-width:1200px;margin:0 auto;padding:32px 20px;}
+    h1{font-size:24px;font-weight:700;margin-bottom:4px;}
+    .sub{color:#555;font-size:13px;margin-bottom:32px;}
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px;}
+    .card{background:#111;border:1px solid #1e1e1e;padding:24px;cursor:pointer;transition:.15s;text-decoration:none;color:#fff;display:block;}
+    .card:hover{border-color:#ff4d00;background:#161616;}
+    .card-ico{font-size:28px;margin-bottom:12px;}
+    .card-title{font-size:15px;font-weight:700;margin-bottom:4px;}
+    .card-desc{font-size:12px;color:#555;line-height:1.6;}
+    .card-arrow{color:#ff4d00;font-size:12px;font-weight:700;margin-top:12px;display:block;}
+    .stat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;margin-bottom:32px;}
+    .stat{background:#111;border:1px solid #1e1e1e;padding:16px 20px;}
+    .stat-val{font-size:28px;font-weight:800;color:#ff4d00;font-family:'Syne',sans-serif;}
+    .stat-lbl{font-size:11px;color:#444;text-transform:uppercase;letter-spacing:.08em;margin-top:3px;}
+    .section-title{font-size:11px;font-weight:700;color:#333;text-transform:uppercase;letter-spacing:.1em;margin-bottom:12px;}
+  </style>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo">QUICK<span>CART</span> <span style="font-size:10px;color:#333;font-weight:400;letter-spacing:.1em;text-transform:uppercase;margin-left:6px;border-left:1px solid #222;padding-left:8px;">Admin</span></div>
+  <a href="/store.html" target="_blank" style="font-size:11px;color:#444;text-decoration:none;display:flex;align-items:center;gap:4px;" onmouseover="this.style.color='#fff'" onmouseout="this.style.color='#444'">↗ View Live Store</a>
+  <div class="user-pill">
+    <span>👤 <span data-auth-user>admin</span></span>
+    <button class="logout-btn" onclick="QCAuth.logout()">Log Out</button>
+  </div>
+</div>
+
+<div class="main">
+  <h1>Dashboard</h1>
+  <p class="sub">Manage your QuickCart store</p>
+
+  <div class="stat-grid" id="stat-grid">
+    <div class="stat"><div class="stat-val" id="s-deals">—</div><div class="stat-lbl">Live Deals</div></div>
+    <div class="stat"><div class="stat-val" id="s-orders">—</div><div class="stat-lbl">Orders</div></div>
+    <div class="stat"><div class="stat-val" id="s-subs">—</div><div class="stat-lbl">Subscribers</div></div>
+    <div class="stat"><div class="stat-val" id="s-saved">—</div><div class="stat-lbl">Last Saved</div></div>
+  </div>
+
+  <div class="section-title">Tools</div>
+  <div class="grid">
+    <a href="/admin/editor.html" class="card">
+      <div class="card-ico">🎨</div>
+      <div class="card-title">Page Editor</div>
+      <div class="card-desc">Edit your store's design, content, colors, and layout. Changes go live instantly.</div>
+      <span class="card-arrow">Open Editor →</span>
+    </a>
+    <a href="/admin.html" class="card">
+      <div class="card-ico">🛒</div>
+      <div class="card-title">Deals Manager</div>
+      <div class="card-desc">Add, edit, and remove deals. Manage prices, categories, and partner stores.</div>
+      <span class="card-arrow">Manage Deals →</span>
+    </a>
+    <a href="/admin.html#orders" class="card">
+      <div class="card-ico">📦</div>
+      <div class="card-title">Orders</div>
+      <div class="card-desc">View and manage customer orders, payment status, and delivery tracking.</div>
+      <span class="card-arrow">View Orders →</span>
+    </a>
+    <a href="/submit.html" target="_blank" class="card">
+      <div class="card-ico">➕</div>
+      <div class="card-title">Submit Deal</div>
+      <div class="card-desc">Open the public deal submission form. Share the link with contributors.</div>
+      <span class="card-arrow">Open Form →</span>
+    </a>
+    <a href="/store.html" target="_blank" class="card">
+      <div class="card-ico">🌐</div>
+      <div class="card-title">Live Store</div>
+      <div class="card-desc">Preview your store exactly as visitors see it.</div>
+      <span class="card-arrow">Open Store →</span>
+    </a>
+  </div>
+</div>
+
+<script>
+// Load quick stats from Firebase
+(function(){
+  var ns = QC.getAdminNS();
+  // Deals count
+  QC.get(ns+'/deals.json').then(function(d){
+    var el=document.getElementById('s-deals');
+    if(el) el.textContent=d?Object.keys(d).length:'0';
+  }).catch(function(){});
+  // Orders count
+  QC.get(ns+'/orders.json').then(function(d){
+    var el=document.getElementById('s-orders');
+    if(el) el.textContent=d?Object.keys(d).length:'0';
+  }).catch(function(){});
+  // Subscribers count
+  QC.get(ns+'/subscribers.json').then(function(d){
+    var el=document.getElementById('s-subs');
+    if(el) el.textContent=d?Object.keys(d).length:'0';
+  }).catch(function(){});
+  // Last saved time
+  QC.get(QC.getCfgUrl()).then(function(cfg){
+    var el=document.getElementById('s-saved');
+    if(el&&cfg&&cfg.savedAt) el.textContent=QC.timeAgo(cfg.savedAt);
+    else if(el) el.textContent='Never';
+  }).catch(function(){});
+})();
+</script>
+
+</body>
+</html>

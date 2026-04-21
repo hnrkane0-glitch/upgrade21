@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>QuickCart — Page Editor</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;overflow:hidden;font-family:"DM Sans",sans-serif;background:#0d0d0d;color:#fff;-webkit-font-smoothing:antialiased;}
+button,input,select,textarea{font-family:inherit;}
+
+/* ── TOPBAR ───────────────────────────────────────────────────── */
+#topbar{
+  position:fixed;top:0;left:0;right:0;height:48px;
+  background:#111;border-bottom:1px solid #222;
+  display:flex;align-items:center;padding:0 12px;gap:8px;
+  z-index:2000;
+}
+.tb-logo{font-family:"Syne",sans-serif;font-size:14px;font-weight:800;color:#fff;display:flex;align-items:center;gap:5px;white-space:nowrap;}
+.tb-logo .dot{width:6px;height:6px;border-radius:50%;background:#ff4d00;}
+.tb-logo span{color:#ff4d00;}
+.tb-logo em{font-style:normal;font-size:9px;font-weight:600;color:#333;letter-spacing:.1em;text-transform:uppercase;margin-left:4px;border-left:1px solid #222;padding-left:6px;font-family:"DM Sans",sans-serif;}
+.tb-sep{width:1px;height:20px;background:#222;margin:0 4px;flex-shrink:0;}
+.dev-group{display:flex;gap:2px;}
+.dev-btn{background:none;border:1px solid #222;color:#444;font-size:12px;padding:4px 8px;cursor:pointer;transition:.12s;line-height:1;}
+.dev-btn.on,.dev-btn:hover{color:#fff;background:rgba(255,255,255,.06);border-color:#333;}
+.tb-url{flex:1;background:#0a0a0a;border:1px solid #1a1a1a;color:#444;font-size:11px;padding:4px 10px;font-family:"DM Mono",monospace;outline:none;min-width:0;}
+.tb-right{margin-left:auto;display:flex;align-items:center;gap:6px;flex-shrink:0;}
+.tb-btn{padding:5px 12px;font-size:10px;font-weight:700;border:none;cursor:pointer;transition:.15s;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;}
+.tb-ghost{background:none;border:1px solid #2a2a2a;color:#666;}.tb-ghost:hover{color:#fff;border-color:#555;}
+.tb-orange{background:#ff4d00;color:#fff;}.tb-orange:hover{background:#ff6b35;}
+.tb-green{background:#00875a;color:#fff;}.tb-green:hover{background:#00a36e;}
+.tb-undo{background:none;border:1px solid #1e1e1e;color:#444;padding:4px 8px;font-size:12px;cursor:pointer;transition:.12s;}
+.tb-undo:hover{color:#fff;border-color:#333;}
+.unsaved{background:#ff4d00;color:#fff;font-size:9px;font-weight:700;padding:2px 7px;display:none;animation:pulse-badge .8s ease infinite alternate;}
+@keyframes pulse-badge{from{opacity:.8}to{opacity:1}}
+.mode-toggle{display:flex;gap:2px;background:#0a0a0a;border:1px solid #1a1a1a;padding:2px;}
+.mode-btn{padding:4px 10px;font-size:9px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;transition:.15s;border:none;color:#555;}
+.mode-btn.on{background:#222;color:#fff;}
+
+/* ── PANELS ──────────────────────────────────────────────────── */
+#panels{
+  position:fixed;left:0;top:48px;bottom:0;width:280px;
+  background:#141414;border-right:1px solid #1e1e1e;
+  display:flex;flex-direction:column;z-index:1000;
+  transition:transform .25s;
+}
+#panels.hidden{transform:translateX(-100%);}
+.panel-tabs{display:flex;border-bottom:1px solid #1e1e1e;flex-shrink:0;}
+.ptab{flex:1;padding:8px 3px;font-size:9px;font-weight:700;border:none;background:none;color:#444;cursor:pointer;border-bottom:2px solid transparent;transition:.12s;letter-spacing:.08em;text-transform:uppercase;}
+.ptab.on{color:#fff;border-bottom-color:#ff4d00;}
+.panel-scroll{flex:1;overflow-y:auto;overflow-x:hidden;}
+.panel-scroll::-webkit-scrollbar{width:3px;}.panel-scroll::-webkit-scrollbar-thumb{background:#2a2a2a;}
+
+/* Section groups */
+.pg{border-bottom:1px solid #1e1e1e;}
+.pg-hd{display:flex;align-items:center;justify-content:space-between;padding:9px 12px;cursor:pointer;font-size:9px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#444;transition:.12s;user-select:none;}
+.pg-hd:hover{color:#888;background:#1a1a1a;}
+.pg-hd.open{color:#aaa;}
+.pg-hd .arr{font-size:9px;transition:.2s;display:inline-block;}
+.pg-hd.open .arr{transform:rotate(90deg);}
+.pg-body{padding:12px;display:none;}
+.pg-body.open{display:block;}
+
+/* Fields */
+.f{margin-bottom:10px;}
+.f label{display:block;font-size:9px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#444;margin-bottom:3px;}
+.f input,.f select,.f textarea{width:100%;background:#0d0d0d;border:1px solid #222;color:#ccc;padding:6px 9px;font-size:12px;outline:none;transition:.12s;}
+.f input:focus,.f select:focus,.f textarea:focus{border-color:#ff4d00;color:#fff;}
+.f textarea{resize:vertical;min-height:52px;font-size:11px;line-height:1.6;}
+.f select option{background:#1a1a1a;}
+.f .hint{font-size:9px;color:#333;margin-top:3px;line-height:1.5;}
+
+/* Color row */
+.cr{display:flex;align-items:center;gap:7px;margin-bottom:6px;}
+.cr label{font-size:11px;color:#555;flex:1;min-width:0;}
+.cr input[type=color]{width:30px;height:24px;border:1px solid #222;cursor:pointer;padding:1px;background:none;}
+.cr .cv{font-size:10px;color:#333;font-family:"DM Mono",monospace;width:52px;flex-shrink:0;}
+
+/* Presets */
+.presets{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;margin-bottom:10px;}
+.preset{border:2px solid transparent;padding:6px 2px;cursor:pointer;text-align:center;font-size:9px;font-weight:700;transition:.12s;}
+.preset:hover,.preset.on{border-color:#fff;}
+
+/* Layer items */
+.layer{display:flex;align-items:center;gap:6px;padding:7px 12px;border-bottom:1px solid #1e1e1e;cursor:pointer;transition:.1s;user-select:none;}
+.layer:hover{background:#1a1a1a;}
+.layer.sel{background:#1e1400;border-left:2px solid #ff4d00;}
+.layer.hid .l-name{opacity:.3;text-decoration:line-through;}
+.l-drag{color:#2a2a2a;font-size:12px;cursor:grab;}
+.l-ico{font-size:13px;width:18px;text-align:center;flex-shrink:0;}
+.l-name{flex:1;font-size:11px;font-weight:500;color:#888;}
+.layer.sel .l-name{color:#fff;}
+.l-vis{background:none;border:none;color:#2a2a2a;font-size:12px;cursor:pointer;padding:2px;}
+.l-vis:hover{color:#888;}
+
+/* Toggle */
+.tog-row{display:flex;align-items:center;justify-content:space-between;padding:6px 0;border-bottom:1px solid #1e1e1e;}
+.tog-row:last-child{border:none;}
+.tog-lbl{font-size:11px;color:#666;}
+.tog{position:relative;width:32px;height:17px;flex-shrink:0;}
+.tog input{opacity:0;width:0;height:0;position:absolute;}
+.tog-sl{position:absolute;inset:0;background:#222;transition:.18s;border-radius:17px;cursor:pointer;}
+.tog input:checked+.tog-sl{background:#ff4d00;}
+.tog-sl::before{content:"";position:absolute;width:11px;height:11px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.18s;}
+.tog input:checked+.tog-sl::before{transform:translateX(15px);}
+
+/* ── FLOATING TOOLBAR (appears on click-to-edit) ─────────────── */
+#float-toolbar{
+  position:fixed;background:#1a1a1a;border:1px solid #2a2a2a;
+  display:none;align-items:center;gap:1px;padding:4px;
+  z-index:3000;box-shadow:0 4px 24px rgba(0,0,0,.6);
+  min-width:260px;flex-wrap:wrap;
+}
+#float-toolbar.show{display:flex;}
+.ft-group{display:flex;gap:1px;border-right:1px solid #2a2a2a;padding-right:4px;margin-right:3px;}
+.ft-group:last-child{border:none;}
+.ft-btn{background:none;border:1px solid transparent;color:#888;padding:4px 7px;font-size:11px;cursor:pointer;transition:.12s;line-height:1;font-weight:700;}
+.ft-btn:hover,.ft-btn.on{background:#2a2a2a;color:#fff;border-color:#333;}
+.ft-select{background:#0d0d0d;border:1px solid #222;color:#888;padding:3px 6px;font-size:11px;outline:none;cursor:pointer;}
+.ft-select:focus{border-color:#ff4d00;color:#fff;}
+.ft-color{width:22px;height:22px;border:1px solid #333;cursor:pointer;padding:1px;}
+.ft-sep{width:1px;height:18px;background:#2a2a2a;margin:0 3px;}
+.ft-label{font-size:9px;color:#444;letter-spacing:.08em;text-transform:uppercase;padding:0 4px;align-self:center;}
+#float-toolbar .section-label{
+  width:100%;padding:4px 6px;background:#0a0a0a;font-size:9px;color:#ff4d00;
+  font-weight:700;letter-spacing:.1em;text-transform:uppercase;display:flex;align-items:center;justify-content:space-between;
+}
+.ft-close{background:none;border:none;color:#444;font-size:14px;cursor:pointer;line-height:1;}
+.ft-close:hover{color:#fff;}
+
+/* ── PREVIEW ─────────────────────────────────────────────────── */
+#preview{
+  position:fixed;left:280px;top:48px;right:0;bottom:0;
+  background:#1a1a1a;display:flex;flex-direction:column;
+  transition:left .25s;
+}
+#preview.fullwidth{left:0;}
+.prev-bar{
+  background:#111;padding:6px 10px;display:flex;align-items:center;gap:7px;
+  border-bottom:1px solid #1e1e1e;flex-shrink:0;
+}
+.prev-lbl{font-size:9px;color:#333;font-weight:700;letter-spacing:.1em;text-transform:uppercase;}
+.prev-zm{font-size:10px;color:#333;font-family:"DM Mono",monospace;margin-left:4px;}
+.prev-btn{background:none;border:1px solid #1e1e1e;color:#444;padding:2px 7px;font-size:11px;cursor:pointer;transition:.12s;}
+.prev-btn:hover{color:#fff;border-color:#333;}
+.prev-hint{font-size:10px;color:#222;margin-left:6px;}
+.iframe-container{flex:1;overflow:auto;display:flex;justify-content:center;align-items:flex-start;padding:12px;background:#1a1a1a;}
+#preview-iframe{border:none;background:#fff;transition:width .3s,height .3s;box-shadow:0 12px 48px rgba(0,0,0,.6);}
+
+/* ── STATUS BAR ─────────────────────────────────────────────── */
+#statusbar{
+  position:fixed;bottom:0;left:0;right:0;height:24px;
+  background:#080808;border-top:1px solid #161616;
+  display:flex;align-items:center;padding:0 12px;gap:14px;z-index:2000;
+}
+.si{font-size:9px;font-family:"DM Mono",monospace;color:#2a2a2a;}
+.si.g{color:#00875a;}.si.o{color:#ff4d00;}.si.b{color:#4a90e2;}
+
+/* ── ELEMENT PICKER HIGHLIGHT ────────────────────────────────── */
+.qc-hover-box{
+  position:fixed;pointer-events:none;z-index:1999;
+  border:2px solid rgba(255,77,0,.6);background:rgba(255,77,0,.04);
+  transition:all .1s;display:none;
+}
+.qc-hover-label{
+  position:fixed;background:#ff4d00;color:#fff;
+  font-size:9px;font-weight:700;padding:2px 8px;letter-spacing:.06em;
+  text-transform:uppercase;z-index:2000;pointer-events:none;display:none;white-space:nowrap;
+}
+.qc-sel-box{
+  position:fixed;pointer-events:none;z-index:1998;
+  border:2px solid #ff4d00;box-shadow:0 0 0 3px rgba(255,77,0,.15);display:none;
+}
+
+/* ── MOBILE PANEL TOGGLE ─────────────────────────────────────── */
+#mob-toggle{
+  display:none;position:fixed;bottom:70px;right:14px;z-index:2500;
+  width:44px;height:44px;background:#ff4d00;border:none;border-radius:50%;
+  font-size:20px;cursor:pointer;box-shadow:0 4px 16px rgba(255,77,0,.4);
+}
+@media(max-width:768px){
+  #panels{width:100%;z-index:1800;}
+  #panels.hidden{transform:translateX(-100%);}
+  #preview{left:0;}
+  #preview.panel-open{display:none;}
+  #mob-toggle{display:flex;align-items:center;justify-content:center;}
+  .tb-url{display:none;}
+  .tb-logo em{display:none;}
+}
+
+/* Scrollbar */
+::-webkit-scrollbar{width:3px;height:3px;} ::-webkit-scrollbar-thumb{background:#2a2a2a;}
+
+/* ══ RESPONSIVE — Page Editor ═══════════════════════════════════════ */
+
+/* Tablet: narrower panel */
+@media(max-width:1100px){
+  #panels{width:240px;}
+  #preview{left:240px;}
+}
+
+/* Mobile: panel slides over preview */
+@media(max-width:768px){
+  #topbar{padding:0 8px;gap:6px;height:46px;}
+  .tb-logo em{display:none;}
+  .tb-url{display:none;}
+  .dev-group,.tb-sep:nth-of-type(2){display:none;}
+  .mode-toggle{display:none;}
+  .tb-btn{padding:5px 9px;font-size:9px;}
+  .tb-undo{padding:4px 7px;font-size:11px;}
+
+  /* Panel: full width, slides in from left over preview */
+  #panels{
+    width:100%!important;
+    top:46px;
+    transform:translateX(-100%);
+    transition:transform .25s;
+    z-index:1800;
+    box-shadow:4px 0 20px rgba(0,0,0,.5);
+  }
+  #panels.mob-open{transform:translateX(0);}
+
+  /* Preview: full width always */
+  #preview{left:0!important;top:46px;}
+
+  /* Status bar */
+  #statusbar{height:20px;}
+  .si{font-size:8px;}
+
+  /* Float toolbar: full width at bottom */
+  #float-toolbar{
+    position:fixed!important;
+    bottom:22px!important;
+    top:auto!important;
+    left:0!important;
+    right:0!important;
+    width:100%!important;
+    border-radius:0;
+    border-left:none;border-right:none;border-bottom:none;
+    justify-content:center;
+    padding:6px 8px;
+    overflow-x:auto;
+    -webkit-overflow-scrolling:touch;
+  }
+  #float-toolbar .section-label{font-size:8px;}
+
+  /* Panel fields: bigger touch targets */
+  .f input,.f select,.f textarea{
+    font-size:16px!important; /* prevent iOS zoom */
+    padding:10px 10px;
+  }
+  .f label{font-size:9px;}
+  .ptab{font-size:8px;padding:8px 3px;}
+  .pg-hd{padding:10px 11px;font-size:9px;}
+  .pg-body{padding:10px 11px;}
+  .cr input[type=color]{width:36px;height:30px;}
+  .tog{width:38px;height:20px;}
+  .tog-sl::before{width:14px;height:14px;left:3px;top:3px;}
+  .tog input:checked+.tog-sl::before{transform:translateX(18px);}
+  .presets{grid-template-columns:repeat(4,1fr);}
+  .preset{padding:8px 2px;font-size:10px;}
+
+  /* Mobile toggle button */
+  #mob-toggle{
+    display:flex!important;
+    position:fixed;
+    bottom:28px;right:12px;
+    width:46px;height:46px;
+    background:#ff4d00;border:none;border-radius:50%;
+    font-size:20px;cursor:pointer;z-index:2500;
+    align-items:center;justify-content:center;
+    box-shadow:0 4px 16px rgba(255,77,0,.5);
+  }
+
+  /* Hover/selection boxes hidden on mobile */
+  .qc-hover-box,.qc-hover-label,.qc-sel-box{display:none!important;}
+}
+
+@media(max-width:480px){
+  .tb-btn.tb-ghost:first-of-type{display:none;} /* hide Live button */
+  .tb-btn.tb-ghost:last-of-type span{display:none;}
+  .tb-btn.tb-ghost:last-of-type::after{content:'←';}
+}
+
+</style>
+</head>
+<body>
+
+<!-- ═══════ TOP BAR ═══════ -->
+<div id="topbar">
+  <div class="tb-logo"><div class="dot"></div>Quick<span>Cart</span><em>Page Editor</em></div>
+  <div class="tb-sep"></div>
+  <div class="dev-group">
+    <button class="dev-btn on" id="d-desk" onclick="setDevice('desktop')" title="Desktop (D)">🖥</button>
+    <button class="dev-btn" id="d-tab" onclick="setDevice('tablet')" title="Tablet (T)">📱</button>
+    <button class="dev-btn" id="d-mob" onclick="setDevice('mobile')" title="Mobile (M)">📲</button>
+  </div>
+  <div class="tb-sep"></div>
+  <div class="mode-toggle">
+    <button class="mode-btn on" id="m-edit" onclick="setMode('edit')">✏️ Edit</button>
+    <button class="mode-btn" id="m-preview" onclick="setMode('preview')">👁 Preview</button>
+  </div>
+  <input class="tb-url" id="url-bar" readonly value="store.html — Live Preview">
+  <div class="tb-right">
+    <button class="tb-undo" onclick="doUndo()" title="Undo Ctrl+Z">↩</button>
+    <button class="tb-undo" onclick="doRedo()" title="Redo Ctrl+Y">↪</button>
+    <span class="unsaved" id="unsaved-badge">● Unsaved</span>
+    <button class="tb-btn tb-ghost" onclick="openLive()">↗ Live</button>
+    <button class="tb-btn tb-green" id="save-btn" onclick="savePublish()">💾 Save &amp; Publish</button>
+    <button class="tb-btn tb-ghost" onclick="goBack()">← Dashboard</button>
+  </div>
+</div>
+
+<!-- ═══════ FLOATING TOOLBAR (appears over iframe on element click) ═══════ -->
+<div id="float-toolbar">
+  <div class="section-label">
+    <span id="ft-section-name">Element</span>
+    <button class="ft-close" onclick="closeFloatToolbar()" title="Close">✕</button>
+  </div>
+  <div class="ft-group">
+    <button class="ft-btn" onclick="ftExec('bold')" title="Bold"><b>B</b></button>
+    <button class="ft-btn" onclick="ftExec('italic')" title="Italic"><i>I</i></button>
+    <button class="ft-btn" onclick="ftExec('underline')" title="Underline"><u>U</u></button>
+  </div>
+  <div class="ft-group">
+    <select class="ft-select" id="ft-font-size" onchange="ftFontSize(this.value)" title="Font Size">
+      <option value="">Size</option>
+      <option value="11px">11</option><option value="12px">12</option><option value="13px">13</option>
+      <option value="14px">14</option><option value="16px">16</option><option value="18px">18</option>
+      <option value="20px">20</option><option value="24px">24</option><option value="28px">28</option>
+      <option value="32px">32</option><option value="40px">40</option><option value="48px">48</option>
+      <option value="56px">56</option><option value="64px">64</option><option value="72px">72</option>
+      <option value="88px">88</option>
+    </select>
+    <select class="ft-select" id="ft-font-family" onchange="ftFontFamily(this.value)" title="Font Family">
+      <option value="">Font</option>
+      <option value="'Syne',sans-serif">Syne</option>
+      <option value="'DM Sans',sans-serif">DM Sans</option>
+      <option value="'Bebas Neue',cursive">Bebas Neue</option>
+      <option value="'Playfair Display',serif">Playfair</option>
+      <option value="'Oswald',sans-serif">Oswald</option>
+      <option value="'Montserrat',sans-serif">Montserrat</option>
+      <option value="'Poppins',sans-serif">Poppins</option>
+      <option value="Georgia,serif">Georgia</option>
+    </select>
+  </div>
+  <div class="ft-group">
+    <button class="ft-btn" onclick="ftExec('justifyLeft')" title="Left">≡L</button>
+    <button class="ft-btn" onclick="ftExec('justifyCenter')" title="Center">≡C</button>
+    <button class="ft-btn" onclick="ftExec('justifyRight')" title="Right">≡R</button>
+  </div>
+  <div class="ft-group">
+    <span class="ft-label">Color</span>
+    <input type="color" class="ft-color" id="ft-text-color" onchange="ftTextColor(this.value)" title="Text Color">
+    <span class="ft-label">BG</span>
+    <input type="color" class="ft-color" id="ft-bg-color" onchange="ftBgColor(this.value)" title="Background Color">
+  </div>
+  <div class="ft-group">
+    <button class="ft-btn" onclick="ftLetterSpacing(-0.01)" title="Tighter">A←</button>
+    <button class="ft-btn" onclick="ftLetterSpacing(0.01)" title="Wider">A→</button>
+  </div>
+  <div class="ft-group">
+    <button class="ft-btn" onclick="commitEdit()" style="color:#4ade80;border-color:#4ade80;" title="Done editing">✓ Done</button>
+  </div>
+</div>
+
+<!-- ═══════ LEFT PANELS ═══════ -->
+<div id="panels">
+  <div class="panel-tabs">
+    <button class="ptab on" onclick="switchTab('elements',this)">Elements</button>
+    <button class="ptab" onclick="switchTab('design',this)">Design</button>
+    <button class="ptab" onclick="switchTab('content',this)">Content</button>
+    <button class="ptab" onclick="switchTab('seo',this)">SEO</button>
+  </div>
+  <div class="panel-scroll" id="panel-scroll">
+
+    <!-- ════════ ELEMENTS TAB ════════ -->
+    <div id="tab-elements">
+      <div style="padding:9px 12px;font-size:9px;font-weight:700;color:#333;letter-spacing:.1em;text-transform:uppercase;border-bottom:1px solid #1e1e1e;display:flex;justify-content:space-between;">
+        Page Sections
+        <span style="font-size:9px;font-weight:400;color:#222;">Drag to reorder · 👁 to hide</span>
+      </div>
+      <div id="layers-list"></div>
+      <div style="padding:10px 12px;background:#0a0a0a;border-top:1px solid #1e1e1e;">
+        <div style="font-size:9px;color:#333;margin-bottom:6px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;">Quick Edit — Click to jump</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;" id="quick-edit-btns"></div>
+      </div>
+    </div>
+
+    <!-- ════════ DESIGN TAB ════════ -->
+    <div id="tab-design" style="display:none;">
+      <div class="pg">
+        <div class="pg-hd open" onclick="togPg(this)">🎨 Colors <span class="arr">▶</span></div>
+        <div class="pg-body open">
+          <div style="font-size:9px;font-weight:700;color:#333;letter-spacing:.08em;text-transform:uppercase;margin-bottom:6px;">Quick Presets</div>
+          <div class="presets">
+            <div class="preset" style="background:#0a0a0a;color:#ff4d00;" onclick="doPreset('dark',this)">Dark</div>
+            <div class="preset" style="background:#fafaf8;color:#000;border:1px solid #333;" onclick="doPreset('light',this)">Light</div>
+            <div class="preset" style="background:#0a1628;color:#4a90e2;" onclick="doPreset('navy',this)">Navy</div>
+            <div class="preset" style="background:#1a0a00;color:#ff6b2b;" onclick="doPreset('sunset',this)">Sunset</div>
+            <div class="preset" style="background:#0d2b0d;color:#4ade80;" onclick="doPreset('forest',this)">Forest</div>
+            <div class="preset" style="background:#1a0a2e;color:#a855f7;" onclick="doPreset('purple',this)">Purple</div>
+            <div class="preset" style="background:#0d0800;color:#f4c542;" onclick="doPreset('gold',this)">Gold</div>
+            <div class="preset" style="background:#fff0f0;color:#c00;border:1px solid #333;" onclick="doPreset('rose',this)">Rose</div>
+          </div>
+          <div class="cr"><label>Page Background</label><input type="color" id="c-bg" value="#fafaf8" oninput="setColor('bg',this)"><span class="cv" id="cv-bg">#fafaf8</span></div>
+          <div class="cr"><label>Body Text</label><input type="color" id="c-text" value="#0a0a0a" oninput="setColor('text',this)"><span class="cv" id="cv-text">#0a0a0a</span></div>
+          <div class="cr"><label>Nav/Header Background</label><input type="color" id="c-nav" value="#0a0a0a" oninput="setColor('nav',this)"><span class="cv" id="cv-nav">#0a0a0a</span></div>
+          <div class="cr"><label>Accent / Button Color</label><input type="color" id="c-accent" value="#ff4d00" oninput="setColor('accent',this)"><span class="cv" id="cv-accent">#ff4d00</span></div>
+          <div class="cr"><label>Card Background</label><input type="color" id="c-card" value="#ffffff" oninput="setColor('card',this)"><span class="cv" id="cv-card">#ffffff</span></div>
+          <div class="cr"><label>Border Color</label><input type="color" id="c-border" value="#e8e6e0" oninput="setColor('border',this)"><span class="cv" id="cv-border">#e8e6e0</span></div>
+          <div class="cr"><label>Hero Background</label><input type="color" id="c-hero" value="#0a0a0a" oninput="setColor('heroBg',this)"><span class="cv" id="cv-hero">#0a0a0a</span></div>
+          <div class="cr"><label>Hero Text Color</label><input type="color" id="c-herotext" value="#ffffff" oninput="setColor('heroText',this)"><span class="cv" id="cv-herotext">#ffffff</span></div>
+          <div class="cr"><label>Footer Background</label><input type="color" id="c-footer" value="#0a0a0a" oninput="setColor('footerBg',this)"><span class="cv" id="cv-footer">#0a0a0a</span></div>
+          <div class="cr"><label>Ticker Background</label><input type="color" id="c-ticker" value="#0a0a0a" oninput="setColor('tickerBg',this)"><span class="cv" id="cv-ticker">#0a0a0a</span></div>
+          <div class="cr"><label>Price Text Color</label><input type="color" id="c-price" value="#0a0a0a" oninput="setColor('priceColor',this)"><span class="cv" id="cv-price">#0a0a0a</span></div>
+          <div class="cr"><label>Discount Badge Color</label><input type="color" id="c-disc" value="#00875a" oninput="setColor('discColor',this)"><span class="cv" id="cv-disc">#00875a</span></div>
+        </div>
+      </div>
+      <div class="pg">
+        <div class="pg-hd" onclick="togPg(this)">🔤 Typography <span class="arr">▶</span></div>
+        <div class="pg-body">
+          <div class="f"><label>Heading Font</label>
+            <select id="f-heading" onchange="setCfgFont('headingFont',this.value)">
+              <option value="'Syne',sans-serif">Syne — Bold/Modern</option>
+              <option value="'Bebas Neue',cursive">Bebas Neue — Editorial</option>
+              <option value="'Playfair Display',serif">Playfair Display — Luxury</option>
+              <option value="'Oswald',sans-serif">Oswald — Condensed</option>
+              <option value="'Anton',sans-serif">Anton — Impact</option>
+              <option value="'Montserrat',sans-serif">Montserrat — Clean</option>
+              <option value="'Raleway',sans-serif">Raleway — Elegant</option>
+            </select>
+          </div>
+          <div class="f"><label>Body Font</label>
+            <select id="f-body" onchange="setCfgFont('bodyFont',this.value)">
+              <option value="'DM Sans',sans-serif">DM Sans</option>
+              <option value="'Poppins',sans-serif">Poppins</option>
+              <option value="'Nunito',sans-serif">Nunito</option>
+              <option value="'Lato',sans-serif">Lato</option>
+              <option value="'Karla',sans-serif">Karla</option>
+            </select>
+          </div>
+          <div class="f"><label>Base Font Size</label>
+            <select id="f-size" onchange="setCfgFont('fontSize',this.value)">
+              <option value="13px">13px Compact</option><option value="14px" selected>14px Standard</option>
+              <option value="15px">15px Large</option><option value="16px">16px Extra Large</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="pg">
+        <div class="pg-hd" onclick="togPg(this)">📐 Layout <span class="arr">▶</span></div>
+        <div class="pg-body">
+          <div class="f"><label>Products Per Row</label>
+            <select id="l-cols" onchange="setCfg('cardsPerRow',this.value)">
+              <option value="3">3 columns</option><option value="4" selected>4 columns</option><option value="5">5 columns</option>
+            </select>
+          </div>
+          <div class="f"><label>Card Style</label>
+            <select id="l-card" onchange="setCfg('cardStyle',this.value)">
+              <option value="default">Default</option><option value="shadow">Shadow</option><option value="flat">Flat</option>
+            </select>
+          </div>
+          <div style="margin-top:8px;">
+            <div class="tog-row"><span class="tog-lbl">Ticker Bar</span><label class="tog"><input type="checkbox" id="s-ticker" checked onchange="toggleSection('ticker',this.checked)"><span class="tog-sl"></span></label></div>
+            <div class="tog-row"><span class="tog-lbl">Hero Banner</span><label class="tog"><input type="checkbox" id="s-hero" checked onchange="toggleSection('hero',this.checked)"><span class="tog-sl"></span></label></div>
+            <div class="tog-row"><span class="tog-lbl">Subscribe Bar</span><label class="tog"><input type="checkbox" id="s-subbar" checked onchange="toggleSection('subbar',this.checked)"><span class="tog-sl"></span></label></div>
+            <div class="tog-row"><span class="tog-lbl">Category Grid</span><label class="tog"><input type="checkbox" id="s-cats" checked onchange="toggleSection('cats',this.checked)"><span class="tog-sl"></span></label></div>
+            <div class="tog-row"><span class="tog-lbl">Promo Banner</span><label class="tog"><input type="checkbox" id="s-promo" checked onchange="toggleSection('promo',this.checked)"><span class="tog-sl"></span></label></div>
+            <div class="tog-row"><span class="tog-lbl">Newsletter Strip</span><label class="tog"><input type="checkbox" id="s-nl" checked onchange="toggleSection('nl',this.checked)"><span class="tog-sl"></span></label></div>
+            <div class="tog-row"><span class="tog-lbl">Footer</span><label class="tog"><input type="checkbox" id="s-footer" checked onchange="toggleSection('footer',this.checked)"><span class="tog-sl"></span></label></div>
+          </div>
+        </div>
+      </div>
+      <div class="pg">
+        <div class="pg-hd" onclick="togPg(this)">💻 Custom CSS <span class="arr">▶</span></div>
+        <div class="pg-body">
+          <div class="f">
+            <label>Inject CSS</label>
+            <textarea id="s-css" rows="8" style="font-family:'DM Mono',monospace;font-size:11px;background:#0a0a0a;color:#4ade80;border-color:#1e1e1e;" placeholder="/* .hero { background: red; } */" oninput="markDirty()"></textarea>
+            <div class="hint">Applied live. Use !important to override defaults.</div>
+          </div>
+          <button onclick="applyCustomCSS()" style="width:100%;padding:7px;background:#1a1a1a;border:1px solid #2a2a2a;color:#888;font-size:10px;font-weight:700;cursor:pointer;letter-spacing:.06em;text-transform:uppercase;margin-top:4px;">▶ Apply CSS</button>
+        </div>
+      </div>
+      <div class="pg">
+        <div class="pg-hd" onclick="togPg(this)">🛠 Backup <span class="arr">▶</span></div>
+        <div class="pg-body" style="display:flex;flex-direction:column;gap:6px;">
+          <button onclick="exportCfg()" style="padding:7px;background:#1a1a1a;border:1px solid #2a2a2a;color:#888;font-size:10px;font-weight:700;cursor:pointer;letter-spacing:.06em;text-transform:uppercase;">⬇ Export JSON</button>
+          <button onclick="document.getElementById('imp-f').click()" style="padding:7px;background:#1a1a1a;border:1px solid #2a2a2a;color:#888;font-size:10px;font-weight:700;cursor:pointer;letter-spacing:.06em;text-transform:uppercase;">⬆ Import JSON</button>
+          <button onclick="resetCfg()" style="padding:7px;background:#1a0000;border:1px solid #3a0000;color:#f87171;font-size:10px;font-weight:700;cursor:pointer;letter-spacing:.06em;text-transform:uppercase;">↺ Reset Defaults</button>
+          <input type="file" id="imp-f" accept=".json" style="display:none;" onchange="doImport(this)">
+        </div>
+      </div>
+    </div>
+
+    <!-- ════════ CONTENT TAB ════════ -->
+    <div id="tab-content" style="display:none;">
+      <div class="pg">
+        <div class="pg-hd open" onclick="togPg(this)">🏷️ Branding <span class="arr">▶</span></div>
+        <div class="pg-body open">
+          <div class="f"><label>Store Name</label><input type="text" id="b-name" placeholder="QuickCart" oninput="updateBrand()"></div>
+          <div class="f"><label>Accent Word (colored)</label><input type="text" id="b-accent" placeholder="CART" oninput="updateBrand()"></div>
+          <div class="f"><label>Store Tagline</label><input type="text" id="b-tagline" placeholder="Nigeria's #1 Deal Finder" oninput="updateBrand()"></div>
+          <div class="f"><label>Logo Image URL</label><input type="url" id="b-logo" placeholder="https://…" oninput="updateBrand()"><div class="hint">Leave blank to use text logo</div></div>
+          <div class="f"><label>Favicon Emoji</label><input type="text" id="b-fav" placeholder="🛒" maxlength="2" oninput="updateBrand()"></div>
+        </div>
+      </div>
+      <div class="pg">
+        <div class="pg-hd" onclick="togPg(this)">📢 Subscribe Bar (top) <span class="arr">▶</span></div>
+        <div class="pg-body">
+          <div class="f"><label>Bar Text</label><input type="text" id="sb-text" placeholder="Subscribe to QuickCart Pro…" oninput="updateSubBar()"></div>
+          <div class="f"><label>CTA Link Text</label><input type="text" id="sb-cta" placeholder="Get Pro Now →" oninput="updateSubBar()"></div>
+          <div class="cr"><label>Background Color</label><input type="color" id="sb-bg" value="#0a0a0a" oninput="updateSubBar()"><span class="cv" id="cv-sb-bg">#0a0a0a</span></div>
+          <div class="cr"><label>Text Color</label><input type="color" id="sb-color" value="#ffffff" oninput="updateSubBar()"><span class="cv" id="cv-sb-color">#ffffff</span></div>
+        </div>
+      </div>
+      <div class="pg">
+        <div class="pg-hd" onclick="togPg(this)">🧭 Navigation <span class="arr">▶</span></div>
+        <div class="pg-body">
+          <div class="f"><label>Nav Link 1</label><input type="text" id="nav1" placeholder="Home" oninput="updateNav()"></div>
+          <div class="f"><label>Nav Link 2</label><input type="text" id="nav2" placeholder="All Deals" oninput="updateNav()"></div>
+          <div class="f"><label>Nav Link 3</label><input type="text" id="nav3" placeholder="Phones" oninput="updateNav()"></div>
+          <div class="f"><label>Nav Link 4</label><input type="text" id="nav4" placeholder="Laptops" oninput="updateNav()"></div>
+          <div class="f"><label>Nav Link 5</label><input type="text" id="nav5" placeholder="Gaming" oninput="updateNav()"></div>
+          <div class="f"><label>Nav Link 6</label><input type="text" id="nav6" placeholder="Electronics" oninput="updateNav()"></div>
+          <div class="f"><label>Primary CTA Button</label><input type="text" id="nav-cta1" placeholder="+ Submit Deal" oninput="updateNav()"></div>
+          <div class="f"><label>Secondary CTA Button</label><input type="text" id="nav-cta2" placeholder="⭐ Subscribe" oninput="updateNav()"></div>
+        </div>
+      </div>
+      <div class="pg">
+        <div class="pg-hd" onclick="togPg(this)">📡 Ticker Bar <span class="arr">▶</span></div>
+        <div class="pg-body">
+          <div class="f">
+            <label>Ticker Items (one per line)</label>
+            <textarea id="t-items" rows="6" placeholder="🔥 iPhone 17 Pro Max — ₦2.7M&#10;⚡ PS5 — ₦650k DEAL&#10;💻 MacBook Air M3 — ₦1.2M" oninput="updateTicker()"></textarea>
+            <div class="hint">Each line = one scrolling item</div>
+          </div>
+        </div>
+      </div>
+      <div class="pg">
+        <div class="pg-hd" onclick="togPg(this)">🦸 Hero Section <span class="arr">▶</span></div>
+        <div class="pg-body">
+          <div class="f"><label>Headline (| for line break)</label><textarea id="h-title" rows="3" placeholder="FIND THE|BEST DEALS|IN NIGERIA." oninput="updateHero()"></textarea></div>
+          <div class="f"><label>Hero Eyebrow Badge</label><input type="text" id="h-eye" placeholder="🇳🇬 Nigeria's #1 Deal Finder" oninput="updateHero()"></div>
+          <div class="f"><label>Subtext Paragraph</label><textarea id="h-sub" rows="3" oninput="updateHero()"></textarea></div>
+          <div class="f"><label>Primary Button</label><input type="text" id="h-cta1" placeholder="🔥 View All Live Deals" oninput="updateHero()"></div>
+          <div class="f"><label>Secondary Button</label><input type="text" id="h-cta2" placeholder="🏪 Browse Our Stores" oninput="updateHero()"></div>
+          <div class="f"><label>Stat 1 Value</label><input type="text" id="hs1-val" placeholder="40+" oninput="updateHeroStats()"></div>
+          <div class="f"><label>Stat 1 Label</label><input type="text" id="hs1-lbl" placeholder="Live Deals" oninput="updateHeroStats()"></div>
+          <div class="f"><label>Stat 2 Value</label><input type="text" id="hs2-val" placeholder="10" oninput="updateHeroStats()"></div>
+          <div class="f"><label>Stat 2 Label</label><input type="text" id="hs2-lbl" placeholder="Stores" oninput="updateHeroStats()"></div>
+          <div class="f"><label>Stat 3 Value</label><input type="text" id="hs3-val" placeholder="Free" oninput="updateHeroStats()"></div>
+          <div class="f"><label>Stat 3 Label</label><input type="text" id="hs3-lbl" placeholder="Always" oninput="updateHeroStats()"></div>
+          <div class="f"><label>Decorative Text (background)</label><input type="text" id="h-deco" placeholder="DEALS" oninput="updateHero()"></div>
+        </div>
+      </div>
+      <div class="pg">
+        <div class="pg-hd" onclick="togPg(this)">📦 Category Section <span class="arr">▶</span></div>
+        <div class="pg-body">
+          <div class="f"><label>Section Title</label><input type="text" id="cats-title" placeholder="Browse Categories" oninput="updateCats()"></div>
+          <div id="cat-list">
+            <div class="f"><label>Cat 1 Emoji + Name</label><input type="text" class="cat-inp" placeholder="📱 Smartphones" oninput="updateCats()"></div>
+            <div class="f"><label>Cat 2</label><input type="text" class="cat-inp" placeholder="💻 Laptops" oninput="updateCats()"></div>
+            <div class="f"><label>Cat 3</label><input type="text" class="cat-inp" placeholder="🎮 Gaming" oninput="updateCats()"></div>
+            <div class="f"><label>Cat 4</label><input type="text" class="cat-inp" placeholder="🔌 Electronics" oninput="updateCats()"></div>
+            <div class="f"><label>Cat 5</label><input type="text" class="cat-inp" placeholder="🎧 Accessories" oninput="updateCats()"></div>
+          </div>
+          <button onclick="addCatField()" style="width:100%;padding:6px;background:#1a1a1a;border:1px solid #2a2a2a;color:#666;font-size:10px;cursor:pointer;font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin-top:4px;">+ Add Category</button>
+        </div>
+      </div>
+      <div class="pg">
+        <div class="pg-hd" onclick="togPg(this)">📣 Promo Banner <span class="arr">▶</span></div>
+        <div class="pg-body">
+          <div class="f"><label>Banner Text</label><input type="text" id="promo-txt" placeholder="⚡ Flash Sale — Up to 60% OFF!" oninput="updatePromo()"></div>
+          <div class="f"><label>CTA Button</label><input type="text" id="promo-cta" placeholder="Shop Now →" oninput="updatePromo()"></div>
+          <div class="cr"><label>Background</label><input type="color" id="promo-bg" value="#ff4d00" oninput="updatePromo()"><span class="cv" id="cv-promo">#ff4d00</span></div>
+          <div class="cr"><label>Text Color</label><input type="color" id="promo-col" value="#ffffff" oninput="updatePromo()"><span class="cv" id="cv-promoCol">#ffffff</span></div>
+          <div id="promo-preview" style="padding:8px;text-align:center;font-size:12px;font-weight:700;background:#ff4d00;color:#fff;margin-top:6px;">⚡ Flash Sale — Up to 60% OFF!</div>
+        </div>
+      </div>
+      <div class="pg">
+        <div class="pg-hd" onclick="togPg(this)">📋 Section Titles <span class="arr">▶</span></div>
+        <div class="pg-body">
+          <div class="f"><label>Today's Deals Title</label><input type="text" id="sec1-title" placeholder="Today's Best Deals" oninput="updateSectionTitles()"></div>
+          <div class="f"><label>Price Drops Title</label><input type="text" id="sec2-title" placeholder="Biggest Price Drops" oninput="updateSectionTitles()"></div>
+          <div class="f"><label>Trending Title</label><input type="text" id="sec3-title" placeholder="Trending Now" oninput="updateSectionTitles()"></div>
+          <div class="f"><label>"View all" Link Text</label><input type="text" id="sec-more" placeholder="View all →" oninput="updateSectionTitles()"></div>
+        </div>
+      </div>
+      <div class="pg">
+        <div class="pg-hd" onclick="togPg(this)">🦶 Footer <span class="arr">▶</span></div>
+        <div class="pg-body">
+          <div class="f"><label>Store Description</label><textarea id="f-desc" rows="2" placeholder="Nigeria's smartest deal finder…" oninput="updateFooter()"></textarea></div>
+          <div class="f"><label>Copyright Line 1</label><input type="text" id="f-copy1" placeholder="© 2026 QuickCart Nigeria." oninput="updateFooter()"></div>
+          <div class="f"><label>Copyright Line 2</label><input type="text" id="f-copy2" placeholder="Privacy · Terms" oninput="updateFooter()"></div>
+          <div class="f"><label>Community Column Title</label><input type="text" id="fc1-title" placeholder="Community" oninput="updateFooter()"></div>
+          <div class="f"><label>Categories Column Title</label><input type="text" id="fc2-title" placeholder="Categories" oninput="updateFooter()"></div>
+          <div class="f"><label>Stores Column Title</label><input type="text" id="fc3-title" placeholder="Stores" oninput="updateFooter()"></div>
+        </div>
+      </div>
+      <div class="pg">
+        <div class="pg-hd" onclick="togPg(this)">🔗 Social Links <span class="arr">▶</span></div>
+        <div class="pg-body">
+          <div class="f"><label>WhatsApp Number</label><input type="text" id="s-wa" placeholder="2348012345678" oninput="markDirty()"></div>
+          <div class="f"><label>Instagram URL</label><input type="url" id="s-ig" oninput="markDirty()"></div>
+          <div class="f"><label>Twitter / X URL</label><input type="url" id="s-tw" oninput="markDirty()"></div>
+          <div class="f"><label>Facebook URL</label><input type="url" id="s-fb" oninput="markDirty()"></div>
+          <div class="f"><label>TikTok URL</label><input type="url" id="s-tk" oninput="markDirty()"></div>
+        </div>
+      </div>
+      <div class="pg">
+        <div class="pg-hd" onclick="togPg(this)">📊 Analytics <span class="arr">▶</span></div>
+        <div class="pg-body">
+          <div class="f"><label>Google Analytics ID</label><input type="text" id="s-ga" placeholder="G-XXXXXXXXXX" oninput="markDirty()"></div>
+          <div class="f"><label>Facebook Pixel ID</label><input type="text" id="s-fbpx" placeholder="1234567890" oninput="markDirty()"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════════ SEO TAB ════════ -->
+    <div id="tab-seo" style="display:none;padding:12px;">
+      <div class="f"><label>Page Title</label><input type="text" id="seo-title" oninput="updSeo()"></div>
+      <div class="f"><label>Meta Description</label><textarea id="seo-desc" rows="3" oninput="updSeo()"></textarea></div>
+      <div class="f"><label>OG Image URL</label><input type="url" id="seo-og"></div>
+      <div style="background:#0a0a0a;border:1px solid #1e1e1e;padding:10px;margin-top:8px;margin-bottom:12px;">
+        <div style="font-size:9px;color:#333;font-weight:700;letter-spacing:.1em;text-transform:uppercase;margin-bottom:6px;">Google Preview</div>
+        <div style="font-size:13px;color:#8ab4f8;" id="seo-pt">Your Store — QuickCart</div>
+        <div style="font-size:10px;color:#4caf50;margin:1px 0;">quickcart.ng</div>
+        <div style="font-size:11px;color:#bdc1c6;line-height:1.5;" id="seo-pd">Description appears here…</div>
+      </div>
+    </div>
+
+  </div><!-- /panel-scroll -->
+</div><!-- /panels -->
+
+<!-- ═══════ PREVIEW ═══════ -->
+<div id="preview">
+  <div class="prev-bar">
+    <span class="prev-lbl">Preview</span>
+    <span class="prev-zm" id="zm-lbl">100%</span>
+    <button class="prev-btn" onclick="adjZoom(-10)">−</button>
+    <button class="prev-btn" onclick="adjZoom(10)">+</button>
+    <button class="prev-btn" onclick="adjZoom(0)" title="Reset zoom">⊙</button>
+    <span class="prev-hint" id="edit-hint">Click any element in the preview to edit it inline</span>
+    <span style="margin-left:auto;font-size:9px;color:#222;" id="dev-label">Desktop</span>
+  </div>
+  <div class="iframe-container" id="iframe-container">
+    <iframe id="preview-iframe" src="about:blank" title="Store Preview" style="width:100%;height:900px;"></iframe>
+  </div>
+</div>
+
+<!-- ═══════ STATUSBAR ═══════ -->
+<div id="statusbar">
+  <span class="si g" id="st-saved">✓ All changes saved</span>
+  <span class="si" id="st-user">—</span>
+  <span class="si b" id="st-element">No element selected</span>
+  <span style="margin-left:auto;" class="si">QuickCart Page Editor v4.0</span>
+</div>
+
+<!-- Mobile toggle -->
+<button id="mob-toggle" onclick="toggleMobilePanel()">⚙️</button>
+
+<!-- Hover/Selection boxes (positioned over iframe elements) -->
+<div class="qc-hover-box" id="hover-box"></div>
+<div class="qc-hover-label" id="hover-label"></div>
+<div class="qc-sel-box" id="sel-box"></div>
+
+
+<!-- External scripts (load order matters) -->
+<script src="/assets/js/firebase.js"></script>
+<script src="/assets/js/auth.js"></script>
+<script src="/assets/js/editor.js"></script>
+</body>
+</html>
